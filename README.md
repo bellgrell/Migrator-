@@ -4,7 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/bellgrell/Migrator-?display_name=tag&sort=semver&label=release)](https://github.com/bellgrell/Migrator-/releases/latest) [![Platform](https://img.shields.io/badge/platform-linux%20x86--64-blue)](https://github.com/bellgrell/Migrator-/releases/latest) [![License](https://img.shields.io/github/license/bellgrell/Migrator-)](LICENSE)
 
-> One binary that moves data from database A to database B. No Docker, no Python, no middleware.
+> One binary that moves data from database A to database B.
 
 mini-migrator is a C++17 migration tool for **MySQL, PostgreSQL, openGauss,
 SQL Server and Oracle**. It runs 13 native directions, verifies row counts and
