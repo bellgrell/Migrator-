@@ -34,6 +34,18 @@ This copies Qt runtime libraries and the `xcb` platform plugin into
 sets `LD_LIBRARY_PATH` and `QT_PLUGIN_PATH`, so the target machine does not
 need Qt installed.
 
+## Connections
+
+The GUI no longer asks for a raw DSN. Each side has:
+
+- database type (sim / MySQL / PostgreSQL / openGauss / SQL Server / Oracle)
+- host, port, username, password, database name
+- `Test source connection` / `Test target connection`
+- `Discover source tables` after a successful source connection
+
+The UI converts these fields into the engine's internal DSN only at the
+boundary. Passwords are kept in the field and are not written to the log.
+
 ## Live animation
 
 `qt/migrationview.cpp` renders:

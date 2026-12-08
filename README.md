@@ -33,7 +33,9 @@ moved, verification result, write amplification, which table failed.
 
 ## Qt desktop GUI
 
-The C++ engine ships with a Qt Widgets front-end (`qt/`), including a live
+The C++ engine ships with a Qt Widgets front-end (`qt/`). Connections use
+separate type/host/port/user/password/database fields with source and target
+connection tests, followed by source table discovery. It also includes a live
 migration flow view driven by the real `Metrics` JSON: source/target nodes,
 animated pipeline packets, stage chips and per-table progress.
 
