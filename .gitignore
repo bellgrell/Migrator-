@@ -35,3 +35,4 @@ qt/build/
 *.deb
 packaging/debian/
 build-static/
+build-qt*/
