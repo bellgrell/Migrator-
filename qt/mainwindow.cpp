@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "migrationview.h"
 #include "backends.h"
 
 #include <QLinearGradient>
@@ -384,6 +385,7 @@ void MainWindow::buildUi() {
   progress_->setRange(0, 1000);
   progress_->setValue(0);
   progress_->setFormat("0.0%");
+  if (flow_) flow_->reset();
   root->addWidget(progress_);
 
   // 指标卡片
@@ -404,6 +406,10 @@ void MainWindow::buildUi() {
   srcDst_ = new QLabel("—", central);
   srcDst_->setStyleSheet("color:#8b9bb4;font-size:12px;");
   root->addWidget(srcDst_);
+
+  // 迁移流程动画：由 Metrics 的真实状态/进度驱动
+  flow_ = new MigrationView(central);
+  root->addWidget(flow_);
 
   // 图表
   chart_ = new SparkChart(central);
@@ -681,6 +687,7 @@ void MainWindow::onStart() {
   log_->clear();
   table_->setRowCount(0);
   progress_->setValue(0);
+  if (flow_) flow_->reset();
   appendLog("开始迁移: " + mode_->currentText());
   appendLog("type map: " + QString::fromStdString(o.type_map_path));
   setRunning(true);
@@ -774,6 +781,8 @@ void MainWindow::onTick() {
     table_->setItem(i, 3, c3);
     table_->setItem(i, 4, c4);
   }
+
+  if (flow_) flow_->setState(o, tables);
 
   // 事件
   const QJsonArray events =

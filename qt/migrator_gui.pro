@@ -8,6 +8,7 @@ INCLUDEPATH += ../src
 SOURCES += \
     main.cpp \
     mainwindow.cpp \
+    migrationview.cpp \
     ../src/core.cpp \
     ../src/metrics.cpp \
     ../src/pipeline.cpp \
@@ -31,6 +32,7 @@ SOURCES += \
 
 HEADERS += \
     mainwindow.h \
+    migrationview.h \
     ../src/migrator.h \
     ../src/backends.h \
     ../src/db_base.h \
@@ -44,8 +46,13 @@ HEADERS += \
     ../src/config_validator.h \
     ../src/ddl_dialect.h
 
-MYSQL_PREFIX = /opt/homebrew/opt/mysql-client
-PG_PREFIX = /opt/homebrew/opt/libpq
-INCLUDEPATH += $$MYSQL_PREFIX/include $$PG_PREFIX/include
-LIBS += -L$$MYSQL_PREFIX/lib -lmysqlclient -L$$PG_PREFIX/lib -lpq
+macx {
+    MYSQL_PREFIX = /opt/homebrew/opt/mysql-client
+    PG_PREFIX = /opt/homebrew/opt/libpq
+    INCLUDEPATH += $$MYSQL_PREFIX/include $$PG_PREFIX/include
+    LIBS += -L$$MYSQL_PREFIX/lib -lmysqlclient -L$$PG_PREFIX/lib -lpq
+} else {
+    INCLUDEPATH += /usr/include/mysql /usr/include/postgresql
+    LIBS += -lmysqlclient -lpq
+}
 DEFINES += HAVE_MYSQL HAVE_PG MIG_ENABLE_REPAIR MIG_ENABLE_METRICS MIG_ENABLE_SNAPSHOT MIG_ENABLE_RESUME

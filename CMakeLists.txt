@@ -162,6 +162,7 @@ add_test(NAME type_rules_conflicts COMMAND migrator --check-type-rules
 option(BUILD_QT_GUI "Build the Qt desktop front-end" OFF)
 if(BUILD_QT_GUI)
   find_package(Qt6 COMPONENTS Widgets REQUIRED)
-  add_executable(migrator_gui qt/main.cpp qt/mainwindow.cpp qt/mainwindow.h)
+  add_executable(migrator_gui qt/main.cpp qt/mainwindow.cpp qt/mainwindow.h
+                 qt/migrationview.cpp qt/migrationview.h)
   target_link_libraries(migrator_gui PRIVATE migrator_core Qt6::Widgets)
 endif()

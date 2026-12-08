@@ -31,6 +31,21 @@ moved, verification result, write amplification, which table failed.
 - **Observability** — throughput (MB/s), rows/s, read/write amplification, peak RSS, target memory
 - **Single-binary deployment** — the release is a Docker-free portable package
 
+## Qt desktop GUI
+
+The C++ engine ships with a Qt Widgets front-end (`qt/`), including a live
+migration flow view driven by the real `Metrics` JSON: source/target nodes,
+animated pipeline packets, stage chips and per-table progress.
+
+```bash
+cmake -S . -B build-qt -DBUILD_QT_GUI=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-qt -j4
+./build-qt/migrator_gui
+```
+
+See [packaging/qt/README.md](packaging/qt/README.md) for portable Linux and
+platform build notes.
+
 ## Quick start
 
 ### Download

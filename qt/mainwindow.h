@@ -20,6 +20,7 @@ class QListWidget;
 class QGroupBox;
 class QTimer;
 class SparkChart;
+class MigrationView;
 
 class MainWindow : public QMainWindow {
   Q_OBJECT
@@ -76,6 +77,7 @@ class MainWindow : public QMainWindow {
   QLabel* srcDst_ = nullptr;
 
   SparkChart* chart_ = nullptr;
+  MigrationView* flow_ = nullptr;
   QTableWidget* table_ = nullptr;
   QPlainTextEdit* log_ = nullptr;
   QTimer* timer_ = nullptr;
