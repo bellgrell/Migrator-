@@ -13,3 +13,4 @@ MigraAudit.app/
 *.spec
 *.egg-info/
 data/
+cpp-migrator/
