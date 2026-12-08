@@ -47,8 +47,8 @@ jobs:
           path: release-assets/*
 
   macos:
-    name: Build macOS arm64 app
-    runs-on: macos-14
+    name: Build macOS x86_64 app
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -60,7 +60,7 @@ jobs:
           python -m pip install .[pdf] pymysql psycopg2-binary oracledb pymongo pymssql pyinstaller
       - name: Build standalone binary
         run: |
-          pyinstaller --noconfirm --clean --onefile --name migaudit-macos-arm64 \
+          pyinstaller --noconfirm --clean --onefile --name migaudit-macos-x86_64 \
             --paths . --collect-submodules migaudit --hidden-import migaudit.cli \
             --add-data "migaudit/web:migaudit/web" \
             --collect-all pymysql --collect-all psycopg2 --collect-all oracledb \
@@ -68,18 +68,18 @@ jobs:
             --collect-all reportlab \
             --hidden-import pymysql.cursors --hidden-import psycopg2.extras \
             packaging/entry.py
-          ./dist/migaudit-macos-arm64 --version
+          ./dist/migaudit-macos-x86_64 --version
       - name: Build native app
         run: |
           ./desktop/build_app.sh
-          cp dist/migaudit-macos-arm64 MigraAudit.app/Contents/Resources/migaudit
+          cp dist/migaudit-macos-x86_64 MigraAudit.app/Contents/Resources/migaudit
           chmod +x MigraAudit.app/Contents/Resources/migaudit
           codesign --force --deep --sign - MigraAudit.app || true
           mkdir -p release-assets
-          cp dist/migaudit-macos-arm64 release-assets/
+          cp dist/migaudit-macos-x86_64 release-assets/
           COPYFILE_DISABLE=1 ditto -c -k --keepParent --norsrc --noextattr MigraAudit.app \
-            release-assets/MigraAudit-1.3.0-macos-arm64.zip
-          (cd release-assets && shasum -a 256 migaudit-macos-arm64 MigraAudit-1.3.0-macos-arm64.zip > SHA256SUMS-macos.txt)
+            release-assets/MigraAudit-1.3.0-macos-x86_64.zip
+          (cd release-assets && shasum -a 256 migaudit-macos-x86_64 MigraAudit-1.3.0-macos-x86_64.zip > SHA256SUMS-macos.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: macos-assets
@@ -104,8 +104,8 @@ jobs:
             MigraAudit 1.3.0 — read-only database migration audit platform.
 
             - Linux x86_64 single-file binary: `migaudit-linux-x86_64`
-            - macOS arm64 app: `MigraAudit-1.3.0-macos-arm64.zip`
-            - macOS arm64 standalone binary: `migaudit-macos-arm64`
+            - macOS arm64 app: `MigraAudit-1.3.0-macos-x86_64.zip`
+            - macOS arm64 standalone binary: `migaudit-macos-x86_64`
             - Python wheel/sdist and SHA256 checksums
           files: |
             release-assets/*
