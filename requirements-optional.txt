@@ -1,0 +1,12 @@
+reportlab>=4,<5
+# 核心依赖
+cryptography>=42
+
+# 数据库驱动
+pymysql>=1.1
+psycopg2-binary>=2.9
+pymongo>=4.6
+oracledb>=2.0
+pymssql>=2.3
+
+# 达梦：需从达梦官方安装包获取 dmPython，PyPI 无通用 wheel
