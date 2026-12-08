@@ -45,3 +45,13 @@ need Qt installed.
 
 It is fed by the existing `Metrics::status_json()` / `tables_json()` data in
 `MainWindow::onTick`; it does not use a fake timer-based progress value.
+
+
+## Installers
+
+- Linux: `./install-linux.sh release/Migrator-Qt-linux-x86_64` installs a launcher under `~/.local`.
+- Windows: `build-windows.ps1` runs `windeployqt`; compile `MigratorQt.iss` with Inno Setup.
+- macOS: build with `-DBUILD_QT_GUI=ON`, then use `macdeployqt` on the app bundle before zipping/DMG.
+
+The Windows/macOS installers require their native toolchains; the Linux portable
+package is the verified artifact in this branch.
