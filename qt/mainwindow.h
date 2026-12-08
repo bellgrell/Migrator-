@@ -35,6 +35,8 @@ class MainWindow : public QMainWindow {
   void onLoadTables();
   void onSelectAllTables();
   void onSelectNoneTables();
+  void onTestSource();
+  void onTestTarget();
 
  private:
   void buildUi();
@@ -45,10 +47,29 @@ class MainWindow : public QMainWindow {
   void saveModuleConfig() const;
   void loadVerifyConfig();
   void saveVerifyConfig() const;
+  bool buildConnectionOptions(mig::Options& o, bool need_source, bool need_target, QString& error);
+  QString dsnFor(const QString& host, const QString& port, const QString& user,
+                 const QString& password, const QString& database) const;
+  void updateConnectionDefaults(bool source);
+  void updateConnectionEnabled();
+  void testConnection(bool source);
 
-  QComboBox* mode_ = nullptr;
-  QLineEdit* source_ = nullptr;
-  QLineEdit* target_ = nullptr;
+  QComboBox* sourceType_ = nullptr;
+  QComboBox* targetType_ = nullptr;
+  QLineEdit* srcHost_ = nullptr;
+  QLineEdit* srcPort_ = nullptr;
+  QLineEdit* srcUser_ = nullptr;
+  QLineEdit* srcPass_ = nullptr;
+  QLineEdit* srcDb_ = nullptr;
+  QLineEdit* tgtHost_ = nullptr;
+  QLineEdit* tgtPort_ = nullptr;
+  QLineEdit* tgtUser_ = nullptr;
+  QLineEdit* tgtPass_ = nullptr;
+  QLineEdit* tgtDb_ = nullptr;
+  QPushButton* testSrcBtn_ = nullptr;
+  QPushButton* testTgtBtn_ = nullptr;
+  QLabel* srcState_ = nullptr;
+  QLabel* tgtState_ = nullptr;
   QSpinBox* rowsSpin_ = nullptr;
   QSpinBox* tablesSpin_ = nullptr;
   QSpinBox* batchSpin_ = nullptr;

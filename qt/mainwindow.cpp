@@ -9,6 +9,7 @@
 #include <QStyle>
 #include <cmath>
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
@@ -268,13 +269,21 @@ void MainWindow::buildUi() {
   form->setHorizontalSpacing(10);
   form->setVerticalSpacing(8);
 
-  mode_ = new QComboBox(central);
-  mode_->addItems({"sim", "mysql2pg", "mysql2og", "pg2mysql", "pg2og", "og2pg", "og2mysql", "mysql2mysql"});
-
-  source_ = new QLineEdit(central);
-  source_->setText("host=127.0.0.1;port=3306;user=root;db=demo");
-  target_ = new QLineEdit(central);
-  target_->setText("host=127.0.0.1;port=5432;user=bellgrell;db=demo_dst");
+  // 连接参数：源/目标分别输入，不再要求用户拼 DSN。
+  sourceType_ = new QComboBox(central);
+  sourceType_->addItem("模拟 sim", "sim");
+  sourceType_->addItem("MySQL", "mysql");
+  sourceType_->addItem("PostgreSQL", "pg");
+  sourceType_->addItem("openGauss", "og");
+  sourceType_->addItem("SQL Server", "mssql");
+  sourceType_->addItem("Oracle", "oracle");
+  targetType_ = new QComboBox(central);
+  targetType_->addItem("模拟 sim", "sim");
+  targetType_->addItem("MySQL", "mysql");
+  targetType_->addItem("PostgreSQL", "pg");
+  targetType_->addItem("openGauss", "og");
+  targetType_->addItem("SQL Server", "mssql");
+  targetType_->addItem("Oracle", "oracle");
 
   rowsSpin_ = new QSpinBox(central);
   rowsSpin_->setRange(1, 100000000);
@@ -318,36 +327,22 @@ void MainWindow::buildUi() {
   connect(startBtn_, &QPushButton::clicked, this, &MainWindow::onStart);
 
   int r = 0;
-  form->addWidget(new QLabel("模式", central), r, 0);
-  form->addWidget(mode_, r, 1);
-  form->addWidget(new QLabel("行数", central), r, 2);
-  form->addWidget(rowsSpin_, r, 3);
-  form->addWidget(new QLabel("表数", central), r, 4);
-  form->addWidget(tablesSpin_, r, 5);
-  form->addWidget(startBtn_, r, 6, 2, 1);
-
+  form->addWidget(new QLabel("行数", central), r, 0);
+  form->addWidget(rowsSpin_, r, 1);
+  form->addWidget(new QLabel("表数", central), r, 2);
+  form->addWidget(tablesSpin_, r, 3);
+  form->addWidget(startBtn_, r, 4, 2, 1);
   ++r;
-  form->addWidget(new QLabel("源 DSN", central), r, 0);
-  form->addWidget(source_, r, 1, 1, 3);
-  form->addWidget(new QLabel("批大小", central), r, 4);
-  form->addWidget(batchSpin_, r, 5);
-
+  form->addWidget(new QLabel("批大小", central), r, 0);
+  form->addWidget(batchSpin_, r, 1);
+  form->addWidget(new QLabel("节流", central), r, 2);
+  form->addWidget(throttleSpin_, r, 3);
+  form->addWidget(new QLabel("并行", central), r, 4);
+  form->addWidget(workersSpin_, r, 5);
   ++r;
-  form->addWidget(new QLabel("目标 DSN", central), r, 0);
-  form->addWidget(target_, r, 1, 1, 3);
-  form->addWidget(new QLabel("节流", central), r, 4);
-  form->addWidget(throttleSpin_, r, 5);
-
-  ++r;
-  form->addWidget(new QLabel("并行", central), r, 0);
-  form->addWidget(workersSpin_, r, 1);
-  form->addWidget(verifyChk_, r, 6);
-
-  ++r;
-  form->addWidget(new QLabel("校验策略", central), r, 0);
-  form->addWidget(verifyMode_, r, 1, 1, 3);
-  form->addWidget(new QLabel("仅行数=关闭内容校验", central), r, 4, 1, 3);
-
+  form->addWidget(verifyChk_, r, 0, 1, 2);
+  form->addWidget(verifyMode_, r, 2, 1, 2);
+  form->addWidget(new QLabel("仅行数=关闭内容校验", central), r, 4, 1, 2);
   ++r;
   form->addWidget(new QLabel("模块", central), r, 0);
   form->addWidget(pgCdcChk_, r, 1);
@@ -355,10 +350,71 @@ void MainWindow::buildUi() {
   form->addWidget(metricsChk_, r, 3);
   form->addWidget(snapshotChk_, r, 4);
   form->addWidget(resumeChk_, r, 5);
-
-  form->setColumnStretch(1, 3);
-  form->setColumnStretch(3, 3);
+  form->setColumnStretch(1, 2);
+  form->setColumnStretch(3, 2);
   root->addLayout(form);
+
+  auto makeDbGroup = [&](bool source, const QString& title) -> QGroupBox* {
+    auto* box = new QGroupBox(title, central);
+    auto* grid = new QGridLayout(box);
+    grid->setHorizontalSpacing(8);
+    grid->setVerticalSpacing(6);
+    auto* type = source ? sourceType_ : targetType_;
+    grid->addWidget(new QLabel("类型", box), 0, 0);
+    grid->addWidget(type, 0, 1);
+    auto* host = new QLineEdit(box);
+    host->setPlaceholderText("127.0.0.1");
+    host->setText("127.0.0.1");
+    auto* port = new QLineEdit(box);
+    port->setPlaceholderText("3306");
+    auto* user = new QLineEdit(box);
+    user->setPlaceholderText("用户名");
+    auto* pass = new QLineEdit(box);
+    pass->setPlaceholderText("密码");
+    pass->setEchoMode(QLineEdit::Password);
+    auto* db = new QLineEdit(box);
+    db->setPlaceholderText("数据库名");
+    grid->addWidget(new QLabel("主机", box), 1, 0);
+    grid->addWidget(host, 1, 1);
+    grid->addWidget(new QLabel("端口", box), 1, 2);
+    grid->addWidget(port, 1, 3);
+    grid->addWidget(new QLabel("用户名", box), 2, 0);
+    grid->addWidget(user, 2, 1);
+    grid->addWidget(new QLabel("密码", box), 2, 2);
+    grid->addWidget(pass, 2, 3);
+    grid->addWidget(new QLabel("库名", box), 3, 0);
+    grid->addWidget(db, 3, 1);
+    auto* test = new QPushButton(source ? "测试源连接" : "测试目标连接", box);
+    auto* state = new QLabel("未连接", box);
+    state->setStyleSheet("color:#8b9bb4;font-size:11px;");
+    grid->addWidget(test, 3, 2);
+    grid->addWidget(state, 3, 3);
+    grid->setColumnStretch(1, 2);
+    grid->setColumnStretch(3, 2);
+    if (source) {
+      srcHost_ = host; srcPort_ = port; srcUser_ = user; srcPass_ = pass; srcDb_ = db;
+      testSrcBtn_ = test; srcState_ = state;
+    } else {
+      tgtHost_ = host; tgtPort_ = port; tgtUser_ = user; tgtPass_ = pass; tgtDb_ = db;
+      testTgtBtn_ = test; tgtState_ = state;
+    }
+    return box;
+  };
+
+  auto* connRow = new QHBoxLayout;
+  connRow->addWidget(makeDbGroup(true, "源数据库"));
+  connRow->addWidget(makeDbGroup(false, "目标数据库"));
+  root->addLayout(connRow);
+
+  connect(sourceType_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+          [this](int) { updateConnectionDefaults(true); });
+  connect(targetType_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+          [this](int) { updateConnectionDefaults(false); });
+  connect(testSrcBtn_, &QPushButton::clicked, this, &MainWindow::onTestSource);
+  connect(testTgtBtn_, &QPushButton::clicked, this, &MainWindow::onTestTarget);
+  updateConnectionDefaults(true);
+  updateConnectionDefaults(false);
+  updateConnectionEnabled();
 
   // 表选择
   auto* tableBox = new QGroupBox("表选择（勾选要迁移的表）", central);
@@ -448,9 +504,6 @@ void MainWindow::setRunning(bool running) {
   running_ = running;
   startBtn_->setEnabled(!running);
   startBtn_->setText(running ? "迁移中…" : "开始迁移");
-  mode_->setEnabled(!running);
-  source_->setEnabled(!running);
-  target_->setEnabled(!running);
   rowsSpin_->setEnabled(!running);
   tablesSpin_->setEnabled(!running);
   batchSpin_->setEnabled(!running);
@@ -461,6 +514,7 @@ void MainWindow::setRunning(bool running) {
   if (loadTablesBtn_) loadTablesBtn_->setEnabled(!running);
   if (allTablesBtn_) allTablesBtn_->setEnabled(!running);
   if (noneTablesBtn_) noneTablesBtn_->setEnabled(!running);
+  updateConnectionEnabled();
 }
 
 void MainWindow::loadModuleConfig() {
@@ -539,18 +593,168 @@ void MainWindow::saveVerifyConfig() const {
   }
 }
 
+QString MainWindow::dsnFor(const QString& host, const QString& port, const QString& user,
+                            const QString& password, const QString& database) const {
+  return QString("host=%1;port=%2;user=%3;password=%4;db=%5")
+      .arg(host.trimmed(), port.trimmed(), user.trimmed(), password, database.trimmed());
+}
+
+void MainWindow::updateConnectionDefaults(bool source) {
+  auto* type = source ? sourceType_ : targetType_;
+  auto* port = source ? srcPort_ : tgtPort_;
+  auto* user = source ? srcUser_ : tgtUser_;
+  auto* state = source ? srcState_ : tgtState_;
+  if (!type || !port || !user) return;
+  const QString kind = type->currentData().toString();
+  QString defaultPort;
+  QString defaultUser;
+  if (kind == "mysql") { defaultPort = "3306"; defaultUser = "root"; }
+  else if (kind == "pg") { defaultPort = "5432"; defaultUser = "postgres"; }
+  else if (kind == "og") { defaultPort = "5432"; defaultUser = "gaussdb"; }
+  else if (kind == "mssql") { defaultPort = "1433"; defaultUser = "sa"; }
+  else if (kind == "oracle") { defaultPort = "1521"; defaultUser = "system"; }
+  if (!defaultPort.isEmpty()) {
+    port->setText(defaultPort);
+    if (user->text().trimmed().isEmpty() ||
+        user->text() == "root" || user->text() == "postgres" ||
+        user->text() == "gaussdb" || user->text() == "sa" || user->text() == "system") {
+      user->setText(defaultUser);
+    }
+  }
+  if (state) state->setText(kind == "sim" ? "模拟模式" : "未连接");
+  updateConnectionEnabled();
+}
+
+void MainWindow::updateConnectionEnabled() {
+  const bool editable = !running_;
+  const bool sourceReal = sourceType_ && sourceType_->currentData().toString() != "sim";
+  const bool targetReal = targetType_ && targetType_->currentData().toString() != "sim";
+  if (sourceType_) sourceType_->setEnabled(editable);
+  if (targetType_) targetType_->setEnabled(editable);
+  for (QLineEdit* field : {srcHost_, srcPort_, srcUser_, srcPass_, srcDb_}) {
+    if (field) field->setEnabled(editable && sourceReal);
+  }
+  for (QLineEdit* field : {tgtHost_, tgtPort_, tgtUser_, tgtPass_, tgtDb_}) {
+    if (field) field->setEnabled(editable && targetReal);
+  }
+  if (testSrcBtn_) testSrcBtn_->setEnabled(editable && sourceReal);
+  if (testTgtBtn_) testTgtBtn_->setEnabled(editable && targetReal);
+}
+
+bool MainWindow::buildConnectionOptions(mig::Options& o, bool need_source, bool need_target,
+                                        QString& error) {
+  if (!sourceType_ || !targetType_) {
+    error = "连接控件未初始化";
+    return false;
+  }
+  const QString sk = sourceType_->currentData().toString();
+  const QString tk = targetType_->currentData().toString();
+  o.source_kind = sk.toStdString();
+  o.target_kind = tk.toStdString();
+  o.mode = (sk + "2" + tk).toStdString();
+  o.pg_source_uses_source = (sk == "pg" || sk == "og");
+  o.opengauss = (tk == "og");
+
+  auto check = [&](bool source) -> bool {
+    const QString kind = source ? sk : tk;
+    if (!(source ? need_source : need_target) || kind == "sim") return true;
+    const QString label = source ? "源库" : "目标库";
+    QLineEdit* host = source ? srcHost_ : tgtHost_;
+    QLineEdit* user = source ? srcUser_ : tgtUser_;
+    QLineEdit* db = source ? srcDb_ : tgtDb_;
+    if (!host || host->text().trimmed().isEmpty()) {
+      error = label + "主机不能为空";
+      return false;
+    }
+    if (!user || user->text().trimmed().isEmpty()) {
+      error = label + "用户名不能为空";
+      return false;
+    }
+    if (!db || db->text().trimmed().isEmpty()) {
+      error = label + "数据库名不能为空";
+      return false;
+    }
+    return true;
+  };
+  if (!check(true) || !check(false)) return false;
+
+  if (need_source && sk != "sim") {
+    o.source = dsnFor(srcHost_->text(), srcPort_->text(), srcUser_->text(),
+                      srcPass_->text(), srcDb_->text()).toStdString();
+  }
+  if (need_target && tk != "sim") {
+    o.target = dsnFor(tgtHost_->text(), tgtPort_->text(), tgtUser_->text(),
+                      tgtPass_->text(), tgtDb_->text()).toStdString();
+  }
+  return true;
+}
+
+void MainWindow::testConnection(bool source) {
+  if (running_) return;
+  mig::Options o;
+  QString error;
+  if (!buildConnectionOptions(o, source, !source, error)) {
+    appendLog("[error] " + error);
+    return;
+  }
+  const QString kind = source ? sourceType_->currentData().toString()
+                              : targetType_->currentData().toString();
+  QLabel* state = source ? srcState_ : tgtState_;
+  if (kind == "sim") {
+    if (state) state->setText("模拟模式");
+    appendLog(QString(source ? "源" : "目标") + "使用 sim 模式，无需连接");
+    return;
+  }
+  if (state) {
+    state->setText("连接中…");
+    state->setStyleSheet("color:#4cc9f0;font-size:11px;");
+  }
+  QApplication::setOverrideCursor(Qt::WaitCursor);
+  mig::Status st;
+  bool ok = false;
+  QString detail;
+  if (source) {
+    auto conn = mig::make_source(o, st);
+    if (!conn) {
+      detail = QString::fromStdString(st.str());
+    } else {
+      mig::Status cs = conn->connect();
+      ok = cs.ok();
+      detail = ok ? QString::fromStdString(conn->describe())
+                  : QString::fromStdString(cs.str());
+    }
+  } else {
+    auto conn = mig::make_target(o, st);
+    if (!conn) {
+      detail = QString::fromStdString(st.str());
+    } else {
+      mig::Status cs = conn->connect();
+      ok = cs.ok();
+      detail = ok ? QString::fromStdString(conn->describe())
+                  : QString::fromStdString(cs.str());
+      conn->close();
+    }
+  }
+  QApplication::restoreOverrideCursor();
+  if (state) {
+    state->setText(ok ? "已连接" : "连接失败");
+    state->setStyleSheet(ok ? "color:#3ddc97;font-size:11px;"
+                            : "color:#ff5d73;font-size:11px;");
+  }
+  appendLog((ok ? "[ok] " : "[error] ") + QString(source ? "源库: " : "目标库: ") + detail);
+}
+
+void MainWindow::onTestSource() { testConnection(true); }
+void MainWindow::onTestTarget() { testConnection(false); }
+
 void MainWindow::onLoadTables() {
   if (running_) return;
   mig::Options o;
-  o.mode = mode_->currentText().toStdString();
-  o.source = source_->text().toStdString();
-  o.target = target_->text().toStdString();
-  if (!applyMode(o)) {
-    appendLog("[fatal] 未知模式: " + mode_->currentText());
+  QString error;
+  if (!buildConnectionOptions(o, true, false, error)) {
+    appendLog("[error] " + error);
     return;
   }
-  o.opengauss = (o.target_kind == "og");
-  o.pg_source_uses_source = (o.source_kind == "pg" || o.source_kind == "og");
   if (o.source_kind == "sim") {
     tableList_->clear();
     auto* item = new QListWidgetItem("sim 模式无需选择表");
@@ -567,8 +771,16 @@ void MainWindow::onLoadTables() {
   }
   mig::Status cs = src->connect();
   if (!cs.ok()) {
+    if (srcState_) {
+      srcState_->setText("连接失败");
+      srcState_->setStyleSheet("color:#ff5d73;font-size:11px;");
+    }
     appendLog("[error] 连接源库: " + QString::fromStdString(cs.str()));
     return;
+  }
+  if (srcState_) {
+    srcState_->setText("已连接");
+    srcState_->setStyleSheet("color:#3ddc97;font-size:11px;");
   }
   std::vector<std::string> tables;
   mig::Status ls = src->list_tables(tables);
@@ -601,20 +813,15 @@ void MainWindow::onSelectNoneTables() {
 void MainWindow::onStart() {
   if (running_) return;
 
-  if (metrics_) { delete metrics_; metrics_ = nullptr; }
-  metrics_ = new mig::Metrics();
-  metrics_->mode = mode_->currentText().toStdString();
-
   mig::Options o;
-  o.mode = mode_->currentText().toStdString();
-  o.source = source_->text().toStdString();
-  o.target = target_->text().toStdString();
-  if (!applyMode(o)) {
-    appendLog("[fatal] 未知模式: " + mode_->currentText());
+  QString connectionError;
+  if (!buildConnectionOptions(o, true, true, connectionError)) {
+    appendLog("[error] " + connectionError);
     return;
   }
-  o.opengauss = (o.target_kind == "og");
-  o.pg_source_uses_source = (o.source_kind == "pg" || o.source_kind == "og");
+  if (metrics_) { delete metrics_; metrics_ = nullptr; }
+  metrics_ = new mig::Metrics();
+  metrics_->mode = o.mode;
   o.batch_size = batchSpin_->value();
   o.throttle_ms = throttleSpin_->value();
   o.workers = workersSpin_->value();
@@ -644,7 +851,8 @@ void MainWindow::onStart() {
   o.resume = resumeChk_->isChecked();
   o.repair = repairChk_->isChecked();
   o.only_tables.clear();
-  if (tableList_ && tableList_->count() > 0) {
+  const bool sim_source = (o.source_kind == "sim");
+  if (!sim_source && tableList_ && tableList_->count() > 0) {
     for (int i = 0; i < tableList_->count(); ++i) {
       auto* item = tableList_->item(i);
       if (item->checkState() == Qt::Checked)
@@ -688,7 +896,7 @@ void MainWindow::onStart() {
   table_->setRowCount(0);
   progress_->setValue(0);
   if (flow_) flow_->reset();
-  appendLog("开始迁移: " + mode_->currentText());
+  appendLog("开始迁移: " + QString::fromStdString(o.mode));
   appendLog("type map: " + QString::fromStdString(o.type_map_path));
   setRunning(true);
 
