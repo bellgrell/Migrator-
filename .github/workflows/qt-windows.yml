@@ -1,0 +1,48 @@
+name: Qt Windows installer
+
+on:
+  push:
+    tags:
+      - "qt-v*"
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.0"
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build-qt -DBUILD_QT_GUI=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        shell: pwsh
+        run: cmake --build build-qt --config Release -j 4
+      - name: Stage portable app
+        shell: pwsh
+        run: |
+          $out = "dist\Migrator-Qt-windows-x64"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item "build-qt\Release\migrator_gui.exe" "$out\"
+          Copy-Item -Recurse config "$out\config"
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --compiler-runtime "$out\migrator_gui.exe"
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppDir=dist\Migrator-Qt-windows-x64" "packaging\qt\MigratorQt.iss"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Migrator-Qt-windows-installer
+          path: |
+            dist\Migrator-Qt-1.0.0-windows-x64-setup.exe
+            dist\Migrator-Qt-windows-x64/**
