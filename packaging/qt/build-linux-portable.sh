@@ -12,6 +12,7 @@ mkdir -p "$OUT/bin" "$OUT/lib" "$OUT/plugins/platforms"
 
 cp "$BIN" "$OUT/bin/migrator_gui"
 chmod +x "$OUT/bin/migrator_gui"
+cp -a "$ROOT/config" "$OUT/config"
 
 # Bundle the non-system libraries needed by the GUI and the xcb platform plugin.
 copy_lib() {
